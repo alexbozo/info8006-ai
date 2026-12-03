@@ -1,3 +1,16 @@
 /.vscode/
 */__pycache__/*
 *.pyc
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# macOS metadata
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+.DocumentRevisions-V100
+.TemporaryItems
