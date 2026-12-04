@@ -5,6 +5,15 @@
 1. Se mettre d'accord sur l'ordre des actions : `ACTIONS = ["North", "South", "East", "West"]`.
 2. Se mettre d'accord sur ce que renvoie `state_to_tensor` (forme du tenseur).
 
+### Conventions décidées (définies dans `data.py`, à importer partout)
+
+- `ACTIONS = ["North", "South", "East", "West"]` et `ACTION_TO_INDEX`. Le réseau a 4 sorties dans cet ordre. L'expert ne joue jamais `"Stop"`.
+- `state_to_tensor(state)` renvoie un tuple `(grid, features)` :
+  - `grid` : forme `(5, 20, 10)`, indexée `[canal, x, y]` comme `state.getWalls()[x][y]`. Canaux : murs, nourriture, capsules, Pacman, fantômes. `y = 0` est la ligne du bas (North = y + 1).
+  - `features` : forme `(4, 3)`. Ligne i = action `ACTIONS[i]` : `[légale, distance nourriture, distance fantôme]`, distances BFS divisées par 200 (1 si l'action est illégale).
+- Avec un batch : `grid` → `(B, 5, 20, 10)`, `features` → `(B, 4, 3)`. Pour un seul état : `grid.unsqueeze(0)`, `features.unsqueeze(0)`.
+- Symétries (Alex) : miroir gauche/droite = `grid.flip(1)` + échanger les lignes East/West de `features` et le label ; miroir haut/bas = `grid.flip(2)` + échanger North/South.
+
 ## Abdu : Données (`data.py`)
 
 1. Écrire `state_to_tensor` : grille 20×10 avec un canal par élément (murs, nourriture, capsules, Pacman, fantômes).
