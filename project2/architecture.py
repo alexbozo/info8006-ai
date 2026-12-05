@@ -16,10 +16,10 @@ class PacmanNetwork(nn.Module):
         """
         super().__init__()
         # Initialize the arguments
-        grid_size = NUM_CHANNELS * GRID_WIDTH * GRID_HEIGHT # def
-        feature_size = len(ACTIONS) * NUM_DIR_FEATURES # 12
+        grid_size = NUM_CHANNELS * GRID_WIDTH * GRID_HEIGHT # default 1000
+        feature_size = len(ACTIONS) * NUM_DIR_FEATURES # default 12
         layers = []
-        in_size = grid_size + feature_size # 1012
+        in_size = grid_size + feature_size # default 1012
 
         for h in hidden_size:
             # Add linear layers with ReLU and dropout
@@ -28,7 +28,7 @@ class PacmanNetwork(nn.Module):
             in_size = h
 
         # Add the final linear layer to output the action scores
-        layers.append(nn.Linear(in_size, len(ACTIONS))) # 4 outputs
+        layers.append(nn.Linear(in_size, len(ACTIONS))) # 4
 
         self.mlp = nn.Sequential(*layers)
 
@@ -44,8 +44,8 @@ class PacmanNetwork(nn.Module):
         grid, features = x
 
         # Flatten the grid and features for the MLP
-        grid = grid.flatten(start_dim=1) # (B, 1000)
-        features = features.flatten(start_dim=1) # (B, 12)
+        grid = grid.flatten(start_dim=1) # default (B, 1000)
+        features = features.flatten(start_dim=1) # default (B, 12)
 
         # Concatenate the flattened grid and features along the last dimension
-        return self.mlp(torch.cat([grid, features], dim=1)) # (B, 1012) -> (B, 4)
+        return self.mlp(torch.cat([grid, features], dim=1)) # default (B, 1012) -> (B, 4)
