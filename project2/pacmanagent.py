@@ -31,13 +31,13 @@ class PacmanAgent(Agent):
 
         # No gradient computation is needed for inference
         with torch.no_grad():
-            logits = self.model(x)[0]  
+            logits = self.model(x)[0]
 
         # Mask out illegal actions by setting their logits to negative infinity
         legal = state.getLegalPacmanActions()
         for i, action in enumerate(ACTIONS):
             if action not in legal:
-                logits[i] = float("-inf") 
+                logits[i] = float("-inf")
 
         # Pacman trapped case
         if torch.isinf(logits).all():
