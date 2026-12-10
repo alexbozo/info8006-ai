@@ -2,7 +2,7 @@ import pickle
 import torch
 import pandas as pd
 
-from data import state_to_tensor
+from data import ACTIONS, state_to_tensor
 from architecture import PacmanNetwork
 
 
@@ -33,8 +33,26 @@ class SubmissionWriter:
         """
         actions = []
         for state in self.test_set:
-            x = state_to_tensor(state).unsqueeze(0)
-            # Your code here
+            # Same steps as PacmanAgent.get_action, so the leaderboard
+            # predictions match how our Pacman really plays.
+            grid, features = state_to_tensor(state)
+
+            # The network expects a batch: add a batch dimension of 1.
+            x = (grid.unsqueeze(0), features.unsqueeze(0))
+
+            with torch.no_grad():  # just predicting, no training
+                scores = self.model(x)[0]  # 4 scores, in ACTIONS order
+
+            # An illegal move has a score of -infinity
+            legal = state.getLegalPacmanActions()
+            for i, action in enumerate(ACTIONS):
+                if action not in legal:
+                    scores[i] = float("-inf")
+
+            if torch.isinf(scores).all():  # no legal move
+                actions.append("Stop")
+            else:
+                actions.append(ACTIONS[int(scores.argmax())])
         return actions
 
     def write_csv(self, actions, file_name="submission"):
