@@ -175,7 +175,7 @@ def state_to_tensor(state):
     # pour ne le calculer qu'une fois.
     # Actions permises dans cet état (Stop y est toujours, mais on ne
     # s'en sert pas : l'expert ne le joue jamais).
-    legalActions = state.getLegalPacmanActions()
+    legal_actions = state.getLegalPacmanActions()
     # Les cibles du BFS : la liste des cases avec de la nourriture...
     food_list = state.getFood().asList()
     # ... et la liste des cases des fantômes, converties en entiers pour
@@ -189,7 +189,7 @@ def state_to_tensor(state):
         # Coup illégal (mur dans cette direction) : légal = 0, distances
         # laissées à 1. `continue` passe directement à l'action suivante,
         # pour ne pas calculer une case d'arrivée qui serait dans un mur.
-        if action not in legalActions:
+        if action not in legal_actions:
             features[k, 0] = 0
             continue
         # Case où Pacman arrive s'il joue cette action.
