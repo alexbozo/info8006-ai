@@ -137,12 +137,33 @@ class Pipeline(nn.Module):
                 guess = model(x).argmax(dim=1)
                 correct += (guess == label).sum().item()
         return correct / len(self.val_set)
+    
+    def train_final(self, seed, epochs=5):
+        """Train on ALL the mazes for a fixed number of epochs."""
+        print(f"Final training on all the mazes (seed {seed})...")
+        torch.manual_seed(seed)
+        model = PacmanNetwork()
+        optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
+        loader = DataLoader(self.dataset, batch_size=64, shuffle=True)
+
+        for epoch in range(epochs):
+            model.train()
+            losses = []
+            for x, label in loader:
+                loss = self.criterion(model(x), label)
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+                losses.append(loss.item())
+            print(f"Epoch {epoch + 1}/{epochs}: "
+                  f"loss = {sum(losses) / len(losses):.3f}")
+        return model
 
 
 if __name__ == "__main__":
     pipeline = Pipeline(path="datasets/pacman_dataset.pkl")
 
-    # 1. Train 3 networks from different random starts.
+    # Train 3 networks from different random starts.
     members = []
     for seed in range(3):
         print(f"\n=== Network {seed + 1}/3 (seed {seed}) ===")
@@ -150,11 +171,17 @@ if __name__ == "__main__":
         print(f"Network {seed + 1}: {pipeline.evaluate(model):.1%}")
         members.append(model)
 
-    # 2. Put them together in one ensemble.
+    # Put them together in one ensemble.
     ensemble = PacmanEnsemble(n_models=3)
     ensemble.models = nn.ModuleList(members)
-
-    # 3. Measure it and save it.
+    
+    # Measure the ensemble (validation mazes were never trained on).
     print(f"\nEnsemble: {pipeline.evaluate(ensemble):.1%}")
-    torch.save(ensemble.state_dict(), "pacman_model.pth")
-    print("Ensemble saved in pacman_model.pth !")
+
+    # Final model: same recipe, but trained on ALL the mazes.
+    final = PacmanEnsemble(n_models=3)
+    final.models = nn.ModuleList(
+        [pipeline.train_final(seed) for seed in range(3)]
+    )
+    torch.save(final.state_dict(), "pacman_model.pth")
+    print("Final ensemble (all mazes) saved in pacman_model.pth !")
