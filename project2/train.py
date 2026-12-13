@@ -46,8 +46,21 @@ class Pipeline(nn.Module):
         self.criterion = nn.CrossEntropyLoss()
 
     def train(self, seed):
+        """
+        Train one new network on the training mazes, with early stopping
+        on the validation mazes.
+
+        Arguments:
+            seed: random seed of the initial weights. A different seed
+                gives a different network (useful for the ensemble).
+
+        Returns:
+            The network at its best validation epoch.
+        """
         print("Beginning of the training of your network...")
 
+        # Fresh network, optimizer and scheduler at every call, so each
+        # network of the ensemble starts from scratch.
         torch.manual_seed(seed)
         self.model = PacmanNetwork()
 
@@ -55,6 +68,8 @@ class Pipeline(nn.Module):
         # lr = learning rate = size of each step.
         self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=1e-3)
 
+        # When the validation accuracy stops improving for 2 epochs, halve
+        # the learning rate: smaller steps to fine-tune the network.
         self.scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
             self.optimizer, mode="max", factor=0.5, patience=2
         )
@@ -101,7 +116,7 @@ class Pipeline(nn.Module):
                     guess = pred.argmax(dim=1)  # highest score = the guess
                     correct += (guess == label).sum().item()
             val_acc = correct / len(self.val_set)
-            self.scheduler.step(val_acc)
+            self.scheduler.step(val_acc)  # tell it how this epoch went
 
             lr = self.optimizer.param_groups[0]["lr"]
             print(f"Epoch {epoch + 1}/{epochs}: loss = {mean_loss:.3f}, "
@@ -124,6 +139,8 @@ class Pipeline(nn.Module):
 
         print(f"Best validation accuracy: {best_acc:.1%}")
 
+        # Give back the BEST network, not the last one (which already
+        # started to memorize the training mazes).
         self.model.load_state_dict(torch.load("pacman_model.pth"))
         return self.model
 
@@ -137,9 +154,21 @@ class Pipeline(nn.Module):
                 guess = model(x).argmax(dim=1)
                 correct += (guess == label).sum().item()
         return correct / len(self.val_set)
-    
+
     def train_final(self, seed, epochs=5):
-        """Train on ALL the mazes for a fixed number of epochs."""
+        """
+        Train one new network on ALL the mazes (validation included) for
+        a fixed number of epochs, chosen thanks to the validation runs
+        (the best epochs were 3, 5 and 8). 25% more mazes to learn from,
+        but no validation left to measure it.
+
+        Arguments:
+            seed: random seed of the initial weights.
+            epochs: number of full passes over the dataset.
+
+        Returns:
+            The trained network.
+        """
         print(f"Final training on all the mazes (seed {seed})...")
         torch.manual_seed(seed)
         model = PacmanNetwork()
@@ -174,7 +203,7 @@ if __name__ == "__main__":
     # Put them together in one ensemble.
     ensemble = PacmanEnsemble(n_models=3)
     ensemble.models = nn.ModuleList(members)
-    
+
     # Measure the ensemble (validation mazes were never trained on).
     print(f"\nEnsemble: {pipeline.evaluate(ensemble):.1%}")
 

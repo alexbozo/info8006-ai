@@ -286,7 +286,7 @@ def state_to_tensor(state):
         # Colonne 4 : danger immédiat. Divisée par 200, la distance au
         # fantôme distingue mal 1 pas (0.005) de 2 pas (0.010), alors
         # que c'est exactement la limite qui change le choix de l'expert
-        # (voir analyze_errors.py). On la donne donc en 0/1.
+        # (analyse des erreurs). On la donne donc en 0/1.
         close = ghosts_near is not None and ghosts_near <= GHOST_DANGER
         features[k, 4] = 1 if close else 0
 

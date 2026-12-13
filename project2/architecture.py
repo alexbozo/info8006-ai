@@ -31,9 +31,9 @@ class PacmanNetworkMLP(nn.Module):
 
         # Initialize the arguments
         grid_size = NUM_CHANNELS * GRID_WIDTH * GRID_HEIGHT  # default 1000
-        feature_size = len(ACTIONS) * NUM_DIR_FEATURES  # default 12
+        feature_size = len(ACTIONS) * NUM_DIR_FEATURES  # default 24
         layers = []
-        in_size = grid_size + feature_size  # default 1012
+        in_size = grid_size + feature_size  # default 1024
 
         for h in hidden_size:
             # Add linear layers with ReLU and dropout
@@ -49,7 +49,7 @@ class PacmanNetworkMLP(nn.Module):
     def forward(self, x):
         """
         Arguments:
-            x: tuple (grid, features) of shapes (B, 5, 20, 10) and (B, 4, 3).
+            x: tuple (grid, features) of shapes (B, 5, 20, 10) and (B, 4, 6).
 
         Returns:
             Logits of shape (B, 4), in ACTIONS order.
@@ -59,9 +59,9 @@ class PacmanNetworkMLP(nn.Module):
 
         # Flatten the grid and features for the MLP
         grid = grid.flatten(start_dim=1)  # default (B, 1000)
-        features = features.flatten(start_dim=1)  # default (B, 12)
+        features = features.flatten(start_dim=1)  # default (B, 24)
 
-        # Concatenate grid and features side by side: (B, 1012) -> (B, 4)
+        # Concatenate grid and features side by side: (B, 1024) -> (B, 4)
         return self.mlp(torch.cat([grid, features], dim=1))
 
 
@@ -93,7 +93,7 @@ class PacmanNetworkCNN(nn.Module):
 
         # Size after the pooling: c2 channels of (20 / 2) x (10 / 2)
         conv_size = c2 * (GRID_WIDTH // 2) * (GRID_HEIGHT // 2)  # 3200
-        feature_size = len(ACTIONS) * NUM_DIR_FEATURES  # 12
+        feature_size = len(ACTIONS) * NUM_DIR_FEATURES  # 24
 
         # Decision part: same idea as the MLP
         self.head = nn.Sequential(
@@ -106,14 +106,14 @@ class PacmanNetworkCNN(nn.Module):
     def forward(self, x):
         """
         Arguments:
-            x: tuple (grid, features) of shapes (B, 5, 20, 10) and (B, 4, 3).
+            x: tuple (grid, features) of shapes (B, 5, 20, 10) and (B, 4, 6).
 
         Returns:
             Logits of shape (B, 4), in ACTIONS order.
         """
         grid, features = x
         grid = self.conv(grid).flatten(start_dim=1)  # (B, 3200)
-        features = features.flatten(start_dim=1)  # (B, 12)
+        features = features.flatten(start_dim=1)  # (B, 24)
         return self.head(torch.cat([grid, features], dim=1))  # (B, 4)
 
 
@@ -187,7 +187,7 @@ class PacmanNetworkCentered(nn.Module):
 
         # Size after the pooling: c2 channels of (39 // 2) x (19 // 2)
         conv_size = c2 * (CENTERED_WIDTH // 2) * (CENTERED_HEIGHT // 2)
-        feature_size = len(ACTIONS) * NUM_DIR_FEATURES  # 12
+        feature_size = len(ACTIONS) * NUM_DIR_FEATURES  # 24
 
         self.head = nn.Sequential(
             nn.Linear(conv_size + feature_size, hidden_size),
@@ -199,7 +199,7 @@ class PacmanNetworkCentered(nn.Module):
     def forward(self, x):
         """
         Arguments:
-            x: tuple (grid, features) of shapes (B, 5, 20, 10) and (B, 4, 3).
+            x: tuple (grid, features) of shapes (B, 5, 20, 10) and (B, 4, 6).
 
         Returns:
             Logits of shape (B, 4), in ACTIONS order.
@@ -207,7 +207,7 @@ class PacmanNetworkCentered(nn.Module):
         grid, features = x
         grid = center_on_pacman(grid)  # (B, 5, 39, 19)
         grid = self.conv(grid).flatten(start_dim=1)  # (B, 64 * 19 * 9)
-        features = features.flatten(start_dim=1)  # (B, 12)
+        features = features.flatten(start_dim=1)  # (B, 24)
         return self.head(torch.cat([grid, features], dim=1))  # (B, 4)
 
 
@@ -219,14 +219,35 @@ class PacmanEnsemble(nn.Module):
     """
     Several PacmanNetworks trained from different random starts.
     The prediction is the average of their probabilities.
+
+    Each network starts from different random weights, so they do not all
+    make the same mistakes: averaging them removes the dependence on the
+    luck of a single random start.
     """
+
     def __init__(self, n_models=3):
+        """
+        Arguments:
+            n_models: number of networks in the ensemble.
+        """
         super().__init__()
+        # nn.ModuleList (not a plain list) so that PyTorch sees the
+        # networks: their weights are then saved in one .pth file.
         self.models = nn.ModuleList([PacmanNetwork() for _ in range(n_models)])
 
     def forward(self, x):
+        """
+        Arguments:
+            x: tuple (grid, features), as for PacmanNetwork.
+
+        Returns:
+            Average probabilities of shape (B, 4), in ACTIONS order.
+        """
         probs = []
         for m in self.models:
-            scores = m(x)
+            scores = m(x)  # (B, 4) raw scores of this network
+            # Softmax: scores -> probabilities (each row sums to 1), so
+            # that every network speaks on the same scale.
             probs.append(torch.softmax(scores, dim=1))
+        # (n_models, B, 4) -> mean over the networks -> (B, 4)
         return torch.stack(probs).mean(dim=0)
