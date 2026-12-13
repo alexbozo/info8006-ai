@@ -16,8 +16,13 @@ GRID_HEIGHT = 10
 NUM_CHANNELS = 5
 
 # Features per direction (one row per action, in ACTIONS order):
-# legal, distance to nearest food, distance to nearest ghost.
-NUM_DIR_FEATURES = 3
+# legal, distance to nearest food, distance to nearest ghost,
+# fraction of the food that this move brings closer, ghost at <= 1 step
+# after the move, move chosen by the expert's rule.
+NUM_DIR_FEATURES = 6
+
+# The expert avoids the moves that end this close to a ghost (in steps).
+GHOST_DANGER = 1
 
 # Déplacement (dx, dy) produit par chaque action.
 # Dans Pacman, y = 0 est la ligne du BAS : aller au Nord, c'est faire y + 1.
@@ -75,6 +80,31 @@ def bfs_distance(walls, start, targets):
     return None
 
 
+def bfs_all_distances(walls, start):
+    """
+    Distance (en pas, en contournant les murs) de `start` à TOUTES les
+    cases atteignables : dictionnaire {case: distance}.
+    """
+    # Même BFS que bfs_distance, mais sans s'arrêter à la première
+    # cible : on parcourt tout le labyrinthe et on note la distance de
+    # chaque case. Un seul parcours donne ainsi la distance à toutes les
+    # nourritures à la fois.
+    distances = {start: 0}
+    file = [start]
+    while file:
+        case = file.pop(0)
+        x, y = case
+        for dx, dy in MOVES.values():
+            neighbour = (x + dx, y + dy)
+            is_wall = walls[neighbour[0]][neighbour[1]]
+            # Une case déjà dans `distances` a déjà été vue (comme
+            # `seen` dans bfs_distance).
+            if not is_wall and neighbour not in distances:
+                distances[neighbour] = distances[case] + 1
+                file.append(neighbour)
+    return distances
+
+
 def state_to_tensor(state):
     """
     Build the input of the network.
@@ -86,10 +116,17 @@ def state_to_tensor(state):
           y = 0 is the bottom row, so "North" means y + 1.
           Values are 0 or 1.
         - features: shape (len(ACTIONS), NUM_DIR_FEATURES). Row i describes
-          the move ACTIONS[i]: [legal (0/1), food distance, ghost distance].
+          the move ACTIONS[i]: [legal (0/1), food distance, ghost distance,
+          food fraction, ghost close (0/1), rule choice (0/1)].
           Distances are BFS distances after the move, divided by
           GRID_WIDTH * GRID_HEIGHT so they lie in [0, 1]. An illegal move
-          gets distance 1.
+          gets distance 1. "Food fraction" is the fraction of all the
+          food that gets closer (in BFS steps) if Pacman plays the move;
+          0 for an illegal move. "Ghost close" is 1 if a ghost is at
+          most GHOST_DANGER steps away after the move. "Rule choice" is
+          1 for the single move picked by the rule found in the data:
+          drop the moves with a ghost close, go to the nearest food,
+          break ties in ACTIONS order.
 
     Arguments:
         state: a GameState object
@@ -150,13 +187,16 @@ def state_to_tensor(state):
     grid[3, x, y] = 1
 
     # ------------------------------------------------------------------
-    # PARTIE 2 : les features par direction -> forme (4, 3)
+    # PARTIE 2 : les features par direction -> forme (4, 6)
     # ------------------------------------------------------------------
     # Une ligne par action (dans l'ordre de ACTIONS, le même que les 4
-    # sorties du réseau) et 3 colonnes :
+    # sorties du réseau) et 6 colonnes :
     #   colonne 0 : l'action est-elle légale ? (1 = oui, 0 = non)
     #   colonne 1 : distance à la nourriture la plus proche APRÈS le coup
     #   colonne 2 : distance au fantôme le plus proche APRÈS le coup
+    #   colonne 3 : part de la nourriture dont ce coup nous rapproche
+    #   colonne 4 : un fantôme est-il à <= 1 pas APRÈS le coup ? (1/0)
+    #   colonne 5 : est-ce le coup choisi par la règle de l'expert ? (1/0)
     #
     # Pourquoi ces features alors que le réseau voit déjà la grille ?
     # Un CNN regarde la grille par petites fenêtres (ex. 3 x 3) : il voit
@@ -183,6 +223,14 @@ def state_to_tensor(state):
     ghosts_list = []
     for i, j in ghosts:
         ghosts_list.append((int(i), int(j)))
+    # Distances depuis la case actuelle de Pacman vers toutes les cases,
+    # pour savoir plus bas de quelles nourritures chaque coup rapproche.
+    here = bfs_all_distances(wall, (x, y))
+
+    # Pour la règle de l'expert (colonne 5) : distances brutes, en pas,
+    # des coups légaux. None = cible inaccessible.
+    food_steps = {}
+    ghost_steps = {}
 
     # enumerate donne le numéro de ligne k (0 à 3) ET le nom de l'action.
     for k, action in enumerate(ACTIONS):
@@ -191,6 +239,8 @@ def state_to_tensor(state):
         # pour ne pas calculer une case d'arrivée qui serait dans un mur.
         if action not in legal_actions:
             features[k, 0] = 0
+            features[k, 3] = 0  # un coup illégal ne rapproche de rien
+            features[k, 4] = 0  # ni d'un fantôme
             continue
         # Case où Pacman arrive s'il joue cette action.
         dx, dy = MOVES[action]
@@ -202,6 +252,8 @@ def state_to_tensor(state):
         # pourrait pas comparer les actions entre elles.
         food_near = bfs_distance(wall, (next_x, next_y), food_list)
         ghosts_near = bfs_distance(wall, (next_x, next_y), ghosts_list)
+        food_steps[action] = food_near
+        ghost_steps[action] = ghosts_near
 
         # Normalisation : on divise par 200 (nombre de cases, donc aucune
         # distance ne peut le dépasser) pour ramener les valeurs entre 0
@@ -214,6 +266,58 @@ def state_to_tensor(state):
 
         if ghosts_near is not None:
             features[k, 2] = ghosts_near / (GRID_HEIGHT * GRID_WIDTH)
+
+        # Colonne 3 : la nourriture la plus proche ne dit pas tout.
+        # L'analyse des erreurs montre que l'expert ne va souvent PAS
+        # vers la plus proche, ou hésite entre deux coups à égalité. On
+        # compte donc TOUTES les nourritures dont ce coup nous rapproche
+        # (distance après le coup < distance actuelle), divisé par le
+        # nombre total de nourritures pour rester entre 0 et 1.
+        if food_list:
+            after = bfs_all_distances(wall, (next_x, next_y))
+            closer = 0
+            for f in food_list:
+                if f in here and after[f] < here[f]:
+                    closer += 1
+            features[k, 3] = closer / len(food_list)
+        else:
+            features[k, 3] = 0
+
+        # Colonne 4 : danger immédiat. Divisée par 200, la distance au
+        # fantôme distingue mal 1 pas (0.005) de 2 pas (0.010), alors
+        # que c'est exactement la limite qui change le choix de l'expert
+        # (voir analyze_errors.py). On la donne donc en 0/1.
+        close = ghosts_near is not None and ghosts_near <= GHOST_DANGER
+        features[k, 4] = 1 if close else 0
+
+    # Colonne 5 : le coup que choisirait la règle trouvée dans les
+    # données (elle imite l'expert dans environ 88 % des états) :
+    # 1. écarter les coups qui finissent à <= 1 pas d'un fantôme (s'il
+    #    n'en reste aucun, on les garde tous) ;
+    # 2. parmi les autres, aller vers la nourriture la plus proche ;
+    # 3. en cas d'égalité, prendre le premier dans l'ordre de ACTIONS
+    #    (North, South, East, West) : l'expert départage toujours ainsi.
+    # Le réseau garde toutes les autres entrées pour apprendre les cas
+    # où l'expert s'écarte de la règle.
+    features[:, 5] = 0
+    moves = list(food_steps)  # coups légaux, dans l'ordre de ACTIONS
+    safe = []
+    for action in moves:
+        g = ghost_steps[action]
+        if g is None or g > GHOST_DANGER:
+            safe.append(action)
+    if not safe:
+        safe = moves
+    if safe:
+        best = safe[0]
+        best_food = float("inf")
+        for action in safe:
+            f = food_steps[action]
+            f = float("inf") if f is None else f
+            # `<` strict : à égalité, on garde le premier rencontré.
+            if f < best_food:
+                best, best_food = action, f
+        features[ACTION_TO_INDEX[best], 5] = 1
 
     # On renvoie les DEUX entrées du réseau (convention du groupe).
     return grid, features
