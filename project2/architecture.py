@@ -21,6 +21,7 @@ class PacmanNetworkMLP(nn.Module):
     Multi-layer perceptron: the grid and the per-direction features are
     flattened, concatenated, and mapped to one score per action.
     """
+
     def __init__(self, hidden_size=(256, 128), dropout=0.2):
         """
         Arguments:
@@ -29,11 +30,10 @@ class PacmanNetworkMLP(nn.Module):
         """
         super().__init__()
 
-        # Initialize the arguments
-        grid_size = NUM_CHANNELS * GRID_WIDTH * GRID_HEIGHT  # default 1000
-        feature_size = len(ACTIONS) * NUM_DIR_FEATURES  # default 24
+        grid_size = NUM_CHANNELS * GRID_WIDTH * GRID_HEIGHT  # 1000
+        feature_size = len(ACTIONS) * NUM_DIR_FEATURES  # 24
         layers = []
-        in_size = grid_size + feature_size  # default 1024
+        in_size = grid_size + feature_size  # 1024
 
         for h in hidden_size:
             # Add linear layers with ReLU and dropout
@@ -58,8 +58,8 @@ class PacmanNetworkMLP(nn.Module):
         grid, features = x
 
         # Flatten the grid and features for the MLP
-        grid = grid.flatten(start_dim=1)  # default (B, 1000)
-        features = features.flatten(start_dim=1)  # default (B, 24)
+        grid = grid.flatten(start_dim=1)  # (B, 1000)
+        features = features.flatten(start_dim=1)  # (B, 24)
 
         # Concatenate grid and features side by side: (B, 1024) -> (B, 4)
         return self.mlp(torch.cat([grid, features], dim=1))
@@ -177,6 +177,7 @@ class PacmanNetworkCentered(nn.Module):
         super().__init__()
         c1, c2 = channels
 
+        # Convolution part: looks at each cell and its neighbours
         self.conv = nn.Sequential(
             nn.Conv2d(NUM_CHANNELS, c1, kernel_size=3, padding=1),
             nn.ReLU(),
@@ -189,6 +190,7 @@ class PacmanNetworkCentered(nn.Module):
         conv_size = c2 * (CENTERED_WIDTH // 2) * (CENTERED_HEIGHT // 2)
         feature_size = len(ACTIONS) * NUM_DIR_FEATURES  # 24
 
+        # Decision part: same idea as the MLP
         self.head = nn.Sequential(
             nn.Linear(conv_size + feature_size, hidden_size),
             nn.ReLU(),

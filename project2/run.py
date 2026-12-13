@@ -15,8 +15,7 @@ np.random.seed(SEED)
 
 path_to_saved_model = "pacman_model.pth"
 
-# Feel free to add code here depending on your implementation
-
+# The saved model is an ensemble of 3 networks (see train.py).
 model = PacmanEnsemble(n_models=3)
 model.load_state_dict(torch.load(path_to_saved_model, map_location="cpu"))
 model.eval()

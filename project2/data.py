@@ -24,90 +24,109 @@ NUM_DIR_FEATURES = 6
 # The expert avoids the moves that end this close to a ghost (in steps).
 GHOST_DANGER = 1
 
-# Déplacement (dx, dy) produit par chaque action.
-# Dans Pacman, y = 0 est la ligne du BAS : aller au Nord, c'est faire y + 1.
-# Exemple : MOVES["East"] donne (1, 0), soit une case vers la droite.
+# Displacement (dx, dy) of each action.
+# In Pacman, y = 0 is the BOTTOM row: going North means y + 1.
+# Example: MOVES["East"] is (1, 0), one cell to the right.
 MOVES = {"North": (0, 1), "South": (0, -1), "East": (1, 0), "West": (-1, 0)}
 
 
 def bfs_distance(walls, start, targets):
     """
-    Nombre de pas pour aller de `start` à la case de `targets`
-    la plus proche, en contournant les murs. None si impossible.
+    Number of steps from `start` to the nearest cell of `targets`,
+    going around the walls.
+
+    Arguments:
+        walls: the walls grid of the GameState (walls[x][y] is True
+            for a wall).
+        start: the starting cell (x, y).
+        targets: the list of target cells (x, y).
+
+    Returns:
+        The number of steps, or None if no target can be reached.
     """
-    # BFS (parcours en largeur), comme au projet 0, mais ici l'état est
-    # juste une case (x, y) et chaque pas coûte 1.
+    # Breadth-first search, as in project 0, but here a state is just a
+    # cell (x, y) and every step costs 1.
     #
-    # La file contient des couples (case, nombre de pas pour y arriver).
-    # On part de `start`, à 0 pas.
-    file = [(start, 0)]
-    # Cases déjà ajoutées à la file. Sans cet ensemble, on ferait des
-    # allers-retours entre deux cases voisines et la boucle ne finirait
-    # jamais quand aucune cible n'est atteignable.
+    # The queue holds pairs (cell, number of steps to reach it).
+    # We start from `start`, at 0 steps.
+    queue = [(start, 0)]
+    # Cells already added to the queue. Without this set, the search
+    # would go back and forth between two neighbouring cells and never
+    # end when no target can be reached.
     seen = {start}
 
-    while file:
-        # pop(0) retire le PREMIER arrivé (file FIFO) : c'est ce qui fait
-        # un BFS. Avec pop() (le dernier arrivé), ce serait un DFS, qui ne
-        # donne pas forcément la distance la plus courte.
-        case, distance = file.pop(0)
+    while queue:
+        # pop(0) removes the FIRST cell added (FIFO queue): this is what
+        # makes it a BFS. With pop() (the last one added), it would be a
+        # DFS, which does not always give the shortest distance.
+        cell, distance = queue.pop(0)
 
-        # Le BFS explore par couches (toutes les cases à 1 pas, puis à 2
-        # pas, ...). La première cible rencontrée est donc forcément la
-        # plus proche : on peut s'arrêter tout de suite.
-        if case in targets:
+        # BFS explores layer by layer (all the cells at 1 step, then at
+        # 2 steps, ...). The first target met is therefore the nearest
+        # one: we can stop right away.
+        if cell in targets:
             return distance
 
-        x, y = case
-        # On regarde les 4 cases voisines (Nord, Sud, Est, Ouest).
+        x, y = cell
+        # Look at the 4 neighbouring cells (North, South, East, West).
         for dx, dy in MOVES.values():
             neighbour = (x + dx, y + dy)
-            # walls est une carte du jeu (liste de listes) : on lit une
-            # case avec walls[x][y], qui vaut True s'il y a un mur.
-            # Pas besoin de tester si on sort de la grille : tous les
-            # bords du labyrinthe sont des murs.
+            # walls is a grid of the game (list of lists): a cell is read
+            # with walls[x][y], which is True for a wall.
+            # No need to check whether we leave the grid: the border of
+            # every maze is made of walls.
             is_wall = walls[neighbour[0]][neighbour[1]]
             if not is_wall and neighbour not in seen:
-                # On marque la case comme vue dès qu'on l'ajoute, pour
-                # qu'elle n'entre qu'une seule fois dans la file.
+                # Mark the cell as seen as soon as it is added, so that
+                # it enters the queue only once.
                 seen.add(neighbour)
-                # Ajout À LA FIN de la file, un pas plus loin. On ajoute
-                # UN seul objet : le couple (voisine, distance + 1).
-                file.append((neighbour, distance + 1))
+                # Add it at the END of the queue, one step further. We
+                # add ONE object: the pair (neighbour, distance + 1).
+                queue.append((neighbour, distance + 1))
 
-    # La file est vide et aucune cible n'a été trouvée : elle est
-    # inaccessible (ou la liste des cibles est vide).
+    # The queue is empty and no target was found: the targets cannot be
+    # reached (or the list of targets is empty).
     return None
 
 
 def bfs_all_distances(walls, start):
     """
-    Distance (en pas, en contournant les murs) de `start` à TOUTES les
-    cases atteignables : dictionnaire {case: distance}.
+    Distance (in steps, going around the walls) from `start` to EVERY
+    reachable cell.
+
+    Arguments:
+        walls: the walls grid of the GameState.
+        start: the starting cell (x, y).
+
+    Returns:
+        A dictionary {cell: distance}.
     """
-    # Même BFS que bfs_distance, mais sans s'arrêter à la première
-    # cible : on parcourt tout le labyrinthe et on note la distance de
-    # chaque case. Un seul parcours donne ainsi la distance à toutes les
-    # nourritures à la fois.
+    # Same BFS as bfs_distance, but without stopping at the first
+    # target: we explore the whole maze and record the distance of every
+    # cell. A single search thus gives the distance to all the food at
+    # once.
     distances = {start: 0}
-    file = [start]
-    while file:
-        case = file.pop(0)
-        x, y = case
+    queue = [start]
+    while queue:
+        cell = queue.pop(0)
+        x, y = cell
         for dx, dy in MOVES.values():
             neighbour = (x + dx, y + dy)
             is_wall = walls[neighbour[0]][neighbour[1]]
-            # Une case déjà dans `distances` a déjà été vue (comme
-            # `seen` dans bfs_distance).
+            # A cell already in `distances` has already been seen (like
+            # `seen` in bfs_distance).
             if not is_wall and neighbour not in distances:
-                distances[neighbour] = distances[case] + 1
-                file.append(neighbour)
+                distances[neighbour] = distances[cell] + 1
+                queue.append(neighbour)
     return distances
 
 
 def state_to_tensor(state):
     """
     Build the input of the network.
+
+    Arguments:
+        state: a GameState object
 
     Returns:
         A tuple (grid, features) of float tensors:
@@ -127,152 +146,149 @@ def state_to_tensor(state):
           1 for the single move picked by the rule found in the data:
           drop the moves with a ghost close, go to the nearest food,
           break ties in ACTIONS order.
-
-    Arguments:
-        state: a GameState object
     """
     # ------------------------------------------------------------------
-    # PARTIE 1 : la grille, 5 cartes de 0/1 empilées -> forme (5, 20, 10)
+    # PART 1: the grid, 5 stacked maps of 0/1 -> shape (5, 20, 10)
     # ------------------------------------------------------------------
-    # Une carte par type d'objet plutôt qu'une seule grille codée
-    # (mur = 1, nourriture = 2, ...) :
-    # - un code numérique ferait croire au réseau qu'un objet « vaut »
-    #   plus qu'un autre, alors que ce ne sont que des étiquettes ;
-    # - deux objets peuvent être sur la même case (fantôme sur une
-    #   nourriture) : avec des cartes séparées, on garde les deux infos.
-    # On empile les cartes comme les canaux rouge/vert/bleu d'une image :
-    # c'est le format qu'attend un CNN, qui lit une petite fenêtre de la
-    # grille en regardant les 5 cartes à la fois.
-    # Indexation : grid[carte, x, y], comme les grilles du jeu.
+    # One map per type of object rather than a single coded grid
+    # (wall = 1, food = 2, ...):
+    # - a numeric code would make the network believe that an object is
+    #   "worth" more than another, while they are only labels;
+    # - two objects can be on the same cell (ghost on a food): with
+    #   separate maps, both pieces of information are kept.
+    # The maps are stacked like the red/green/blue channels of an image:
+    # this is the format a CNN expects, which reads a small window of
+    # the grid while looking at the 5 maps at once.
+    # Indexing: grid[map, x, y], like the grids of the game.
     #
-    # On part d'une grille remplie de 0, puis on met des 1 là où il y a
-    # quelque chose.
+    # We start from a grid full of 0 and put a 1 wherever there is
+    # something.
     grid = torch.zeros(NUM_CHANNELS, GRID_WIDTH, GRID_HEIGHT)
 
-    # Carte 0 : les murs. On récupère la carte du jeu UNE fois, avant
-    # les boucles (elle ne change pas d'une case à l'autre), puis on
-    # parcourt chaque case (i = colonne, j = ligne).
+    # Map 0: the walls. The walls grid of the game is fetched ONCE,
+    # before the loops (it does not change from one cell to another),
+    # then every cell is visited (i = column, j = row).
     wall = state.getWalls()
     for i in range(GRID_WIDTH):
         for j in range(GRID_HEIGHT):
             if wall[i][j]:
                 grid[0, i, j] = 1
 
-    # Carte 1 : la nourriture, même principe que les murs.
+    # Map 1: the food, same principle as the walls.
     food = state.getFood()
     for i in range(GRID_WIDTH):
         for j in range(GRID_HEIGHT):
             if food[i][j]:
                 grid[1, i, j] = 1
 
-    # Carte 2 : les capsules. getCapsules() donne directement une liste
-    # de positions, donc pas besoin de parcourir toute la grille.
-    # (Il n'y a aucune capsule dans le dataset : cette carte reste à 0,
-    # mais on la garde, c'est la convention du groupe.)
+    # Map 2: the capsules. getCapsules() directly gives a list of
+    # positions, so there is no need to visit the whole grid.
+    # (There is no capsule in the dataset: this map stays at 0, but it
+    # is kept as a convention of the group.)
     capsules = state.getCapsules()
     for i, j in capsules:
         grid[2, i, j] = 1
 
-    # Carte 4 : les fantômes. Il y en a 1 ou 2 selon la partie, d'où la
-    # boucle sur la liste. int() par sécurité : dans le jeu, un fantôme
-    # peut être entre deux cases (position à virgule), or un indice de
-    # tenseur doit être un entier.
+    # Map 4: the ghosts. There are 1 or 2 of them depending on the game,
+    # hence the loop over the list. int() for safety: in the game, a
+    # ghost can be between two cells (float position), while a tensor
+    # index must be an integer.
     ghosts = state.getGhostPositions()
     for i, j in ghosts:
         grid[4, int(i), int(j)] = 1
 
-    # Carte 3 : Pacman. Une seule position, donc pas de boucle.
-    # On garde x, y : ils servent aussi pour les features plus bas.
+    # Map 3: Pacman. A single position, so no loop.
+    # x, y are kept: they are also used for the features below.
     x, y = state.getPacmanPosition()
     grid[3, x, y] = 1
 
     # ------------------------------------------------------------------
-    # PARTIE 2 : les features par direction -> forme (4, 6)
+    # PART 2: the features per direction -> shape (4, 6)
     # ------------------------------------------------------------------
-    # Une ligne par action (dans l'ordre de ACTIONS, le même que les 4
-    # sorties du réseau) et 6 colonnes :
-    #   colonne 0 : l'action est-elle légale ? (1 = oui, 0 = non)
-    #   colonne 1 : distance à la nourriture la plus proche APRÈS le coup
-    #   colonne 2 : distance au fantôme le plus proche APRÈS le coup
-    #   colonne 3 : part de la nourriture dont ce coup nous rapproche
-    #   colonne 4 : un fantôme est-il à <= 1 pas APRÈS le coup ? (1/0)
-    #   colonne 5 : est-ce le coup choisi par la règle de l'expert ? (1/0)
+    # One row per action (in ACTIONS order, the same as the 4 outputs of
+    # the network) and 6 columns:
+    #   column 0: is the action legal? (1 = yes, 0 = no)
+    #   column 1: distance to the nearest food AFTER the move
+    #   column 2: distance to the nearest ghost AFTER the move
+    #   column 3: fraction of the food that this move brings closer
+    #   column 4: is a ghost at <= 1 step AFTER the move? (1/0)
+    #   column 5: is it the move chosen by the expert's rule? (1/0)
     #
-    # Pourquoi ces features alors que le réseau voit déjà la grille ?
-    # Un CNN regarde la grille par petites fenêtres (ex. 3 x 3) : il voit
-    # bien « mur juste à côté », mais pas « combien de pas jusqu'à la
-    # nourriture en contournant les murs », qui demande de regarder tout
-    # le labyrinthe. Un BFS calcule ça parfaitement, donc on le fait
-    # nous-mêmes et on donne la réponse au réseau.
+    # Why these features, when the network already sees the grid?
+    # A CNN reads the grid through small windows (e.g. 3 x 3): it sees
+    # "wall right next to me" well, but not "how many steps to the food
+    # going around the walls", which requires looking at the whole maze.
+    # A BFS computes this exactly, so we do it ourselves and give the
+    # answer to the network.
     #
-    # On remplit tout avec 1 au départ : 1 est la « pire » valeur
-    # (légal = 1 est corrigé à 0 pour les coups illégaux, et une distance
-    # de 1 = le maximum). Pour un coup illégal, les distances restent à 1
-    # pour que ce coup n'ait jamais l'air intéressant.
+    # Everything starts at 1: 1 is the "worst" value (legal = 1 is set
+    # back to 0 for illegal moves, and a distance of 1 is the maximum).
+    # For an illegal move, the distances stay at 1 so that this move
+    # never looks interesting.
     features = torch.ones(len(ACTIONS), NUM_DIR_FEATURES)
 
-    # On prépare tout ce qui ne dépend pas de l'action AVANT la boucle,
-    # pour ne le calculer qu'une fois.
-    # Actions permises dans cet état (Stop y est toujours, mais on ne
-    # s'en sert pas : l'expert ne le joue jamais).
+    # Everything that does not depend on the action is prepared BEFORE
+    # the loop, so that it is computed only once.
+    # Legal actions in this state ("Stop" is always there, but it is not
+    # used: the expert never plays it).
     legal_actions = state.getLegalPacmanActions()
-    # Les cibles du BFS : la liste des cases avec de la nourriture...
+    # The targets of the BFS: the list of the cells with food...
     food_list = state.getFood().asList()
-    # ... et la liste des cases des fantômes, converties en entiers pour
-    # pouvoir les comparer aux cases (x, y) du BFS.
+    # ... and the list of the cells of the ghosts, converted to integers
+    # so that they can be compared with the cells (x, y) of the BFS.
     ghosts_list = []
     for i, j in ghosts:
         ghosts_list.append((int(i), int(j)))
-    # Distances depuis la case actuelle de Pacman vers toutes les cases,
-    # pour savoir plus bas de quelles nourritures chaque coup rapproche.
+    # Distances from Pacman's current cell to every cell, to know below
+    # which food each move brings closer.
     here = bfs_all_distances(wall, (x, y))
 
-    # Pour la règle de l'expert (colonne 5) : distances brutes, en pas,
-    # des coups légaux. None = cible inaccessible.
+    # For the expert's rule (column 5): raw distances, in steps, of the
+    # legal moves. None = target cannot be reached.
     food_steps = {}
     ghost_steps = {}
 
-    # enumerate donne le numéro de ligne k (0 à 3) ET le nom de l'action.
+    # enumerate gives the row number k (0 to 3) AND the name of the action.
     for k, action in enumerate(ACTIONS):
-        # Coup illégal (mur dans cette direction) : légal = 0, distances
-        # laissées à 1. `continue` passe directement à l'action suivante,
-        # pour ne pas calculer une case d'arrivée qui serait dans un mur.
+        # Illegal move (wall in this direction): legal = 0, distances
+        # left at 1. `continue` goes straight to the next action, so that
+        # we never compute an arrival cell inside a wall.
         if action not in legal_actions:
             features[k, 0] = 0
-            features[k, 3] = 0  # un coup illégal ne rapproche de rien
-            features[k, 4] = 0  # ni d'un fantôme
+            features[k, 3] = 0  # an illegal move brings nothing closer
+            features[k, 4] = 0  # nor any ghost
             continue
-        # Case où Pacman arrive s'il joue cette action.
+        # Cell where Pacman arrives if he plays this action.
         dx, dy = MOVES[action]
         next_x = dx + x
         next_y = dy + y
 
-        # On mesure les distances depuis la case d'ARRIVÉE (et pas depuis
-        # Pacman) : sinon les 4 lignes auraient les mêmes valeurs et on ne
-        # pourrait pas comparer les actions entre elles.
+        # The distances are measured from the ARRIVAL cell (not from
+        # Pacman): otherwise the 4 rows would have the same values and
+        # the actions could not be compared with each other.
         food_near = bfs_distance(wall, (next_x, next_y), food_list)
         ghosts_near = bfs_distance(wall, (next_x, next_y), ghosts_list)
         food_steps[action] = food_near
         ghost_steps[action] = ghosts_near
 
-        # Normalisation : on divise par 200 (nombre de cases, donc aucune
-        # distance ne peut le dépasser) pour ramener les valeurs entre 0
-        # et 1, comme la grille. Des entrées d'échelles très différentes
-        # (0/1 d'un côté, 40 de l'autre) déséquilibrent l'apprentissage.
-        # Si la cible est inaccessible (None), on n'écrit rien : la valeur
-        # reste à 1, la pire.
+        # Normalisation: divide by 200 (the number of cells, so no
+        # distance can exceed it) to bring the values between 0 and 1,
+        # like the grid. Inputs of very different scales (0/1 on one
+        # side, 40 on the other) unbalance the learning.
+        # If the target cannot be reached (None), nothing is written: the
+        # value stays at 1, the worst.
         if food_near is not None:
             features[k, 1] = food_near / (GRID_HEIGHT * GRID_WIDTH)
 
         if ghosts_near is not None:
             features[k, 2] = ghosts_near / (GRID_HEIGHT * GRID_WIDTH)
 
-        # Colonne 3 : la nourriture la plus proche ne dit pas tout.
-        # L'analyse des erreurs montre que l'expert ne va souvent PAS
-        # vers la plus proche, ou hésite entre deux coups à égalité. On
-        # compte donc TOUTES les nourritures dont ce coup nous rapproche
-        # (distance après le coup < distance actuelle), divisé par le
-        # nombre total de nourritures pour rester entre 0 et 1.
+        # Column 3: the nearest food does not tell everything.
+        # The error analysis shows that the expert often does NOT go to
+        # the nearest food, or hesitates between two tied moves. So we
+        # count ALL the food that this move brings closer (distance after
+        # the move < current distance), divided by the total amount of
+        # food to stay between 0 and 1.
         if food_list:
             after = bfs_all_distances(wall, (next_x, next_y))
             closer = 0
@@ -283,24 +299,24 @@ def state_to_tensor(state):
         else:
             features[k, 3] = 0
 
-        # Colonne 4 : danger immédiat. Divisée par 200, la distance au
-        # fantôme distingue mal 1 pas (0.005) de 2 pas (0.010), alors
-        # que c'est exactement la limite qui change le choix de l'expert
-        # (analyse des erreurs). On la donne donc en 0/1.
+        # Column 4: immediate danger. Divided by 200, the distance to the
+        # ghost hardly separates 1 step (0.005) from 2 steps (0.010),
+        # while this is exactly the limit that changes the expert's choice
+        # (error analysis). So it is given as 0/1.
         close = ghosts_near is not None and ghosts_near <= GHOST_DANGER
         features[k, 4] = 1 if close else 0
 
-    # Colonne 5 : le coup que choisirait la règle trouvée dans les
-    # données (elle imite l'expert dans environ 88 % des états) :
-    # 1. écarter les coups qui finissent à <= 1 pas d'un fantôme (s'il
-    #    n'en reste aucun, on les garde tous) ;
-    # 2. parmi les autres, aller vers la nourriture la plus proche ;
-    # 3. en cas d'égalité, prendre le premier dans l'ordre de ACTIONS
-    #    (North, South, East, West) : l'expert départage toujours ainsi.
-    # Le réseau garde toutes les autres entrées pour apprendre les cas
-    # où l'expert s'écarte de la règle.
+    # Column 5: the move the rule found in the data would choose (it
+    # imitates the expert in about 88% of the states):
+    # 1. drop the moves that end <= 1 step from a ghost (if none is left,
+    #    keep them all);
+    # 2. among the others, go to the nearest food;
+    # 3. in case of a tie, take the first one in ACTIONS order
+    #    (North, South, East, West): the expert always breaks ties so.
+    # The network keeps all the other inputs to learn the cases where
+    # the expert departs from the rule.
     features[:, 5] = 0
-    moves = list(food_steps)  # coups légaux, dans l'ordre de ACTIONS
+    moves = list(food_steps)  # legal moves, in ACTIONS order
     safe = []
     for action in moves:
         g = ghost_steps[action]
@@ -314,12 +330,12 @@ def state_to_tensor(state):
         for action in safe:
             f = food_steps[action]
             f = float("inf") if f is None else f
-            # `<` strict : à égalité, on garde le premier rencontré.
+            # Strict `<`: in case of a tie, the first one met is kept.
             if f < best_food:
                 best, best_food = action, f
         features[ACTION_TO_INDEX[best], 5] = 1
 
-    # On renvoie les DEUX entrées du réseau (convention du groupe).
+    # Return BOTH inputs of the network (convention of the group).
     return grid, features
 
 
@@ -341,8 +357,8 @@ class PacmanDataset(Dataset):
         for s, a in data:
             x = state_to_tensor(s)
             self.inputs.append(x)
-            # La fonction de perte (cross-entropy) attend le NUMÉRO de la
-            # classe, pas son nom : "North" -> 0, "South" -> 1,
+            # The loss function (cross-entropy) expects the NUMBER of the
+            # class, not its name: "North" -> 0, "South" -> 1,
             # "East" -> 2, "West" -> 3.
             self.actions.append(ACTION_TO_INDEX[a])
 

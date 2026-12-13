@@ -40,9 +40,8 @@ class Pipeline(nn.Module):
         print(f"Train: {len(train_idx)} states, "
               f"validation: {len(val_idx)} states")
 
-        # 4 classes (North, South, East, West) -> cross-entropy.
-        # (The MNIST example uses BCELoss because each pixel has only
-        # 2 classes, black or white.)
+        # 4 classes (North, South, East, West) -> cross-entropy loss
+        # (BCELoss would only fit a problem with 2 classes).
         self.criterion = nn.CrossEntropyLoss()
 
     def train(self, seed):
@@ -57,15 +56,15 @@ class Pipeline(nn.Module):
         Returns:
             The network at its best validation epoch.
         """
-        print("Beginning of the training of your network...")
+        print("Training a new network...")
 
         # Fresh network, optimizer and scheduler at every call, so each
         # network of the ensemble starts from scratch.
         torch.manual_seed(seed)
         self.model = PacmanNetwork()
 
-        # The optimizer gets the knobs (parameters) it is allowed to turn.
-        # lr = learning rate = size of each step.
+        # AdamW updates the weights of the network.
+        # lr = learning rate = size of each update step.
         self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=1e-3)
 
         # When the validation accuracy stops improving for 2 epochs, halve
@@ -74,7 +73,7 @@ class Pipeline(nn.Module):
             self.optimizer, mode="max", factor=0.5, patience=2
         )
 
-        batch_size = 64  # flashcards per step
+        batch_size = 64  # states per update step
         epochs = 20  # maximum number of full passes over the dataset
         patience = 4  # stop after this many epochs without improvement
 
@@ -90,33 +89,33 @@ class Pipeline(nn.Module):
             self.model.train()  # training mode (turns dropout on)
             losses = []
             for x, label in loader_train:
-                # 1. the network guesses: 4 scores per state
+                # 1. forward pass: 4 scores per state
                 pred = self.model(x)
 
-                # 2. how wrong it is
+                # 2. loss: how far the scores are from the expert's move
                 loss = self.criterion(pred, label)
 
-                # 3. compute which way to turn each knob
+                # 3. backward pass: gradient of the loss for each weight
                 self.optimizer.zero_grad()
                 loss.backward()
 
-                # 4. turn the knobs a little
+                # 4. update the weights a little
                 self.optimizer.step()
 
                 losses.append(loss.item())
 
             mean_loss = sum(losses) / len(losses)
 
-            # Quiz on the hidden mazes: what fraction of moves is right?
+            # Validation: fraction of the moves predicted like the expert.
             self.model.eval()  # evaluation mode (turns dropout off)
             correct = 0
-            with torch.no_grad():  # no knob turning during the quiz
+            with torch.no_grad():  # no gradient needed to evaluate
                 for x, label in loader_val:
                     pred = self.model(x)
-                    guess = pred.argmax(dim=1)  # highest score = the guess
+                    guess = pred.argmax(dim=1)  # highest score = prediction
                     correct += (guess == label).sum().item()
             val_acc = correct / len(self.val_set)
-            self.scheduler.step(val_acc)  # tell it how this epoch went
+            self.scheduler.step(val_acc)  # may reduce the learning rate
 
             lr = self.optimizer.param_groups[0]["lr"]
             print(f"Epoch {epoch + 1}/{epochs}: loss = {mean_loss:.3f}, "
@@ -126,7 +125,7 @@ class Pipeline(nn.Module):
             if val_acc > best_acc:
                 best_acc = val_acc
                 torch.save(self.model.state_dict(), "pacman_model.pth")
-                print("  -> best so far, model saved !")
+                print("  -> best so far, model saved")
                 epochs_without_improvement = 0
             else:
                 epochs_without_improvement += 1
@@ -145,7 +144,15 @@ class Pipeline(nn.Module):
         return self.model
 
     def evaluate(self, model):
-        """Fraction of validation moves predicted like the expert."""
+        """
+        Measure a model on the validation mazes.
+
+        Arguments:
+            model: a network or an ensemble.
+
+        Returns:
+            The fraction of the validation moves predicted like the expert.
+        """
         loader_val = DataLoader(self.val_set, batch_size=64)
         model.eval()
         correct = 0
@@ -213,4 +220,4 @@ if __name__ == "__main__":
         [pipeline.train_final(seed) for seed in range(3)]
     )
     torch.save(final.state_dict(), "pacman_model.pth")
-    print("Final ensemble (all mazes) saved in pacman_model.pth !")
+    print("Final ensemble (all mazes) saved in pacman_model.pth")
