@@ -55,7 +55,8 @@ class Pipeline(nn.Module):
         print("Beginning of the training of your network...")
 
         batch_size = 64  # flashcards per step
-        epochs = 20  # full passes over the dataset
+        epochs = 20  # maximum number of full passes over the dataset
+        patience = 4  # stop after this many epochs without improvement
 
         loader_train = DataLoader(
             self.train_set, batch_size=batch_size, shuffle=True
@@ -63,6 +64,7 @@ class Pipeline(nn.Module):
         loader_val = DataLoader(self.val_set, batch_size=batch_size)
 
         best_acc = 0.0
+        epochs_without_improvement = 0
 
         for epoch in range(epochs):
             self.model.train()  # training mode (turns dropout on)
@@ -103,6 +105,15 @@ class Pipeline(nn.Module):
                 best_acc = val_acc
                 torch.save(self.model.state_dict(), "pacman_model.pth")
                 print("  -> best so far, model saved !")
+                epochs_without_improvement = 0
+            else:
+                epochs_without_improvement += 1
+
+            # Early stopping: validation stopped improving, so the network
+            # is only memorizing the training mazes now. Stop here.
+            if epochs_without_improvement == patience:
+                print(f"No improvement for {patience} epochs: stopping.")
+                break
 
         print(f"Best validation accuracy: {best_acc:.1%}")
 
