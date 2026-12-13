@@ -168,7 +168,7 @@ South
 North
 West
 South
-South
+North
 North
 South
 East
@@ -191,7 +191,7 @@ North
 East
 South
 East
-West
+South
 West
 East
 North
@@ -267,7 +267,7 @@ North
 West
 North
 West
-North
+East
 North
 South
 South
@@ -287,7 +287,7 @@ West
 North
 South
 West
-East
+South
 North
 West
 North
@@ -313,11 +313,11 @@ South
 South
 East
 South
-North
 South
-West
-West
 South
+North
+West
+North
 South
 North
 North
@@ -331,7 +331,7 @@ West
 North
 North
 West
-North
+South
 North
 North
 North
@@ -345,7 +345,7 @@ North
 South
 West
 East
-North
+South
 North
 South
 West
@@ -385,7 +385,7 @@ West
 North
 South
 West
-North
+South
 West
 West
 North
@@ -419,8 +419,8 @@ North
 South
 West
 West
-West
 South
+South
 North
 East
 North
@@ -446,7 +446,7 @@ South
 South
 North
 South
-East
+North
 West
 South
 South
@@ -478,7 +478,7 @@ South
 North
 West
 West
-South
+North
 East
 North
 South
@@ -515,8 +515,8 @@ East
 North
 West
 West
-South
 North
+North
 West
 South
 South
@@ -634,9 +634,9 @@ West
 West
 North
 West
-South
 North
 North
+North
 South
 South
 West
@@ -658,7 +658,7 @@ South
 South
 East
 East
-North
+South
 South
 East
 North
@@ -719,7 +719,7 @@ South
 North
 South
 West
-South
+North
 West
 North
 North
@@ -741,7 +741,7 @@ South
 North
 West
 West
-South
+North
 South
 South
 South
@@ -755,7 +755,7 @@ North
 East
 North
 East
-North
+East
 East
 South
 East
@@ -763,10 +763,10 @@ South
 West
 North
 South
-North
-North
+South
 East
-West
+East
+East
 West
 South
 South
@@ -823,7 +823,7 @@ North
 South
 South
 East
-South
+North
 East
 East
 East
@@ -900,8 +900,8 @@ East
 North
 West
 East
-North
 North
+West
 South
 East
 East
@@ -1001,7 +1001,7 @@ West
 North
 North
 South
-North
+South
 East
 South
 East
@@ -1020,8 +1020,8 @@ North
 South
 North
 East
-North
 South
+South
 North
 North
 North
@@ -1038,7 +1038,7 @@ East
 West
 West
 North
-South
+North
 South
 West
 East
@@ -1068,7 +1068,7 @@ North
 East
 East
 East
-South
+North
 North
 North
 East
@@ -1118,7 +1118,7 @@ North
 North
 South
 West
-North
+West
 South
 South
 North
@@ -1142,7 +1142,7 @@ West
 East
 East
 East
-South
+North
 South
 South
 North
@@ -1175,7 +1175,7 @@ West
 North
 North
 North
-East
+North
 South
 West
 South
@@ -1194,16 +1194,16 @@ North
 South
 East
 North
-South
 North
 North
+North
 West
 South
 North
 South
 North
 South
-North
+South
 West
 South
 North
@@ -1271,7 +1271,7 @@ North
 West
 South
 West
-South
+North
 North
 South
 East
@@ -1280,12 +1280,12 @@ North
 South
 South
 South
-South
 North
 North
+North
 East
 East
-South
+North
 West
 East
 South
@@ -1302,7 +1302,7 @@ East
 North
 West
 South
-East
+North
 East
 North
 South
@@ -1311,10 +1311,10 @@ West
 West
 South
 West
-West
+East
 North
 South
-North
+South
 West
 South
 South
@@ -1414,7 +1414,7 @@ North
 West
 West
 North
-West
+North
 North
 North
 South
@@ -1438,8 +1438,8 @@ East
 South
 West
 West
-North
 East
+East
 South
 East
 South
@@ -1463,7 +1463,7 @@ North
 East
 South
 East
-North
+South
 East
 South
 West
@@ -1473,7 +1473,7 @@ East
 South
 South
 North
-South
+North
 South
 East
 North
@@ -1515,9 +1515,9 @@ North
 South
 South
 East
-East
 North
 North
+North
 East
 North
 North
@@ -1528,7 +1528,7 @@ North
 South
 South
 North
-South
+North
 West
 South
 West
@@ -1580,7 +1580,7 @@ South
 South
 East
 East
-South
+North
 East
 North
 South
@@ -1593,7 +1593,7 @@ West
 South
 West
 North
-West
+South
 West
 East
 South
@@ -1602,10 +1602,10 @@ South
 East
 South
 North
-South
 South
 South
 North
+South
 East
 South
 West
@@ -1625,8 +1625,8 @@ East
 North
 North
 North
-South
 South
+East
 North
 East
 South
@@ -1757,7 +1757,7 @@ North
 West
 West
 North
-North
+East
 West
 West
 South
@@ -1794,8 +1794,8 @@ East
 South
 East
 West
-South
 North
+North
 East
 West
 West
@@ -1820,11 +1820,11 @@ South
 South
 East
 South
-East
 South
 South
 South
 South
+South
 North
 West
 South
@@ -1846,7 +1846,7 @@ North
 South
 North
 West
-North
+South
 North
 South
 West
@@ -1900,7 +1900,7 @@ South
 East
 South
 North
-North
+South
 West
 West
 South
@@ -1919,7 +1919,7 @@ North
 South
 West
 East
-North
+East
 North
 South
 West
@@ -1939,7 +1939,7 @@ West
 South
 West
 North
-South
+East
 North
 North
 West
@@ -1980,7 +1980,7 @@ West
 West
 North
 North
-North
+South
 North
 East
 West
@@ -1988,7 +1988,7 @@ North
 North
 North
 West
-East
+South
 West
 North
 West
@@ -1997,7 +1997,7 @@ North
 South
 South
 West
-South
+North
 North
 North
 West
@@ -2009,8 +2009,8 @@ North
 South
 North
 South
-North
 South
+South
 East
 South
 East
@@ -2037,7 +2037,7 @@ East
 North
 West
 West
-South
+North
 East
 South
 South
@@ -2067,7 +2067,7 @@ North
 East
 South
 South
-West
+North
 South
 South
 South
@@ -2110,8 +2110,8 @@ South
 North
 South
 South
-West
 North
+North
 East
 West
 East
@@ -2127,8 +2127,8 @@ South
 North
 North
 South
-North
 South
+South
 North
 North
 North
@@ -2138,7 +2138,7 @@ North
 South
 South
 East
-South
+North
 South
 North
 South
@@ -2147,7 +2147,7 @@ North
 South
 West
 West
-North
+South
 North
 North
 North
@@ -2159,7 +2159,7 @@ East
 North
 South
 North
-East
+West
 South
 East
 South
@@ -2180,7 +2180,7 @@ East
 West
 North
 North
-South
+North
 West
 East
 South
@@ -2255,7 +2255,7 @@ South
 South
 North
 East
-South
+North
 South
 West
 West
@@ -2304,7 +2304,7 @@ North
 West
 North
 South
-North
+South
 North
 South
 West
@@ -2409,7 +2409,7 @@ South
 East
 South
 North
-East
+North
 South
 West
 North
@@ -2426,9 +2426,9 @@ South
 East
 North
 West
-North
-West
+East
 West
+North
 South
 South
 North
@@ -2481,7 +2481,7 @@ North
 West
 North
 East
-North
+South
 North
 South
 South
@@ -2505,13 +2505,13 @@ South
 West
 West
 North
-West
+South
 North
 South
 North
 South
 South
-North
+West
 South
 North
 East
@@ -2527,7 +2527,7 @@ North
 East
 South
 East
-East
+North
 South
 West
 West
@@ -2558,7 +2558,7 @@ North
 East
 North
 East
-West
+South
 West
 North
 North
@@ -2583,9 +2583,9 @@ West
 South
 East
 North
-South
 South
 South
+North
 East
 North
 East
@@ -2601,7 +2601,7 @@ East
 East
 South
 East
-South
+North
 North
 South
 North
@@ -2639,9 +2639,9 @@ West
 West
 East
 South
-South
-South
+North
 South
+North
 South
 North
 North
@@ -2655,7 +2655,7 @@ South
 South
 East
 North
-North
+East
 South
 West
 North
@@ -2663,7 +2663,7 @@ West
 South
 East
 South
-North
+South
 North
 South
 South
@@ -2699,11 +2699,11 @@ North
 South
 South
 West
-East
 North
 North
 North
 North
+North
 South
 East
 South
@@ -2712,7 +2712,7 @@ North
 East
 West
 East
-South
+East
 South
 East
 North
@@ -2746,7 +2746,7 @@ West
 South
 South
 North
-North
+West
 North
 North
 North
@@ -2772,8 +2772,8 @@ West
 South
 South
 West
-North
 South
+South
 North
 West
 North
@@ -2803,7 +2803,7 @@ East
 East
 North
 South
-West
+North
 East
 North
 East
@@ -2937,17 +2937,17 @@ South
 West
 East
 East
-East
 North
+South
 West
 East
 West
 North
 East
 North
-West
 North
 North
+North
 West
 East
 West
@@ -3031,7 +3031,7 @@ East
 East
 East
 East
-East
+North
 South
 East
 South
@@ -3070,13 +3070,13 @@ East
 North
 West
 South
-North
 South
 South
+South
 North
 South
-East
 East
+West
 North
 South
 West
@@ -3112,7 +3112,7 @@ North
 North
 North
 North
-East
+South
 North
 South
 West

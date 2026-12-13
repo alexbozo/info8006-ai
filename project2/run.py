@@ -5,7 +5,7 @@ import torch
 from pacman_module.pacman import runGame
 from pacman_module.ghostAgents import GreedyGhost, SmartyGhost
 
-from architecture import PacmanNetwork
+from architecture import PacmanEnsemble
 from pacmanagent import PacmanAgent
 
 
@@ -17,7 +17,7 @@ path_to_saved_model = "pacman_model.pth"
 
 # Feel free to add code here depending on your implementation
 
-model = PacmanNetwork()
+model = PacmanEnsemble(n_models=3)
 model.load_state_dict(torch.load(path_to_saved_model, map_location="cpu"))
 model.eval()
 

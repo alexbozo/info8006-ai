@@ -213,3 +213,20 @@ class PacmanNetworkCentered(nn.Module):
 
 # Network used by train.py, run.py and write_submission.py
 PacmanNetwork = PacmanNetworkCentered
+
+
+class PacmanEnsemble(nn.Module):
+    """
+    Several PacmanNetworks trained from different random starts.
+    The prediction is the average of their probabilities.
+    """
+    def __init__(self, n_models=3):
+        super().__init__()
+        self.models = nn.ModuleList([PacmanNetwork() for _ in range(n_models)])
+
+    def forward(self, x):
+        probs = []
+        for m in self.models:
+            scores = m(x)
+            probs.append(torch.softmax(scores, dim=1))
+        return torch.stack(probs).mean(dim=0)

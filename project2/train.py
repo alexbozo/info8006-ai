@@ -5,7 +5,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, Subset
 
-from architecture import PacmanNetwork
+from architecture import PacmanNetwork, PacmanEnsemble
 from data import PacmanDataset
 
 
@@ -40,19 +40,24 @@ class Pipeline(nn.Module):
         print(f"Train: {len(train_idx)} states, "
               f"validation: {len(val_idx)} states")
 
-        self.model = PacmanNetwork()
-
         # 4 classes (North, South, East, West) -> cross-entropy.
         # (The MNIST example uses BCELoss because each pixel has only
         # 2 classes, black or white.)
         self.criterion = nn.CrossEntropyLoss()
 
+    def train(self, seed):
+        print("Beginning of the training of your network...")
+
+        torch.manual_seed(seed)
+        self.model = PacmanNetwork()
+
         # The optimizer gets the knobs (parameters) it is allowed to turn.
         # lr = learning rate = size of each step.
         self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=1e-3)
 
-    def train(self):
-        print("Beginning of the training of your network...")
+        self.scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+            self.optimizer, mode="max", factor=0.5, patience=2
+        )
 
         batch_size = 64  # flashcards per step
         epochs = 20  # maximum number of full passes over the dataset
@@ -96,9 +101,11 @@ class Pipeline(nn.Module):
                     guess = pred.argmax(dim=1)  # highest score = the guess
                     correct += (guess == label).sum().item()
             val_acc = correct / len(self.val_set)
+            self.scheduler.step(val_acc)
 
+            lr = self.optimizer.param_groups[0]["lr"]
             print(f"Epoch {epoch + 1}/{epochs}: loss = {mean_loss:.3f}, "
-                  f"validation accuracy = {val_acc:.1%}")
+                  f"validation accuracy = {val_acc:.1%}, lr = {lr}")
 
             # Keep only the best model seen so far.
             if val_acc > best_acc:
@@ -117,7 +124,37 @@ class Pipeline(nn.Module):
 
         print(f"Best validation accuracy: {best_acc:.1%}")
 
+        self.model.load_state_dict(torch.load("pacman_model.pth"))
+        return self.model
+
+    def evaluate(self, model):
+        """Fraction of validation moves predicted like the expert."""
+        loader_val = DataLoader(self.val_set, batch_size=64)
+        model.eval()
+        correct = 0
+        with torch.no_grad():
+            for x, label in loader_val:
+                guess = model(x).argmax(dim=1)
+                correct += (guess == label).sum().item()
+        return correct / len(self.val_set)
+
 
 if __name__ == "__main__":
     pipeline = Pipeline(path="datasets/pacman_dataset.pkl")
-    pipeline.train()
+
+    # 1. Train 3 networks from different random starts.
+    members = []
+    for seed in range(3):
+        print(f"\n=== Network {seed + 1}/3 (seed {seed}) ===")
+        model = pipeline.train(seed)
+        print(f"Network {seed + 1}: {pipeline.evaluate(model):.1%}")
+        members.append(model)
+
+    # 2. Put them together in one ensemble.
+    ensemble = PacmanEnsemble(n_models=3)
+    ensemble.models = nn.ModuleList(members)
+
+    # 3. Measure it and save it.
+    print(f"\nEnsemble: {pipeline.evaluate(ensemble):.1%}")
+    torch.save(ensemble.state_dict(), "pacman_model.pth")
+    print("Ensemble saved in pacman_model.pth !")

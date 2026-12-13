@@ -3,7 +3,7 @@ import torch
 import pandas as pd
 
 from data import ACTIONS, state_to_tensor
-from architecture import PacmanNetwork
+from architecture import PacmanEnsemble
 
 
 class SubmissionWriter:
@@ -20,7 +20,7 @@ class SubmissionWriter:
         with open(test_set_path, "rb") as f:
             self.test_set = pickle.load(f)
 
-        self.model = PacmanNetwork()
+        self.model = PacmanEnsemble(n_models=3)
         self.model.load_state_dict(torch.load(model_path, map_location="cpu"))
         self.model.eval()
 
